@@ -3,8 +3,8 @@ A module for all things calibration.
 
 The demo craft processing chain is deliberately short: one level 0 file is
 turned into one level 1 file, and level 1 files (and anything higher) are
-left alone, so the shared SDC pipeline sees exactly one processed output per
-upload.
+marked as processed without producing anything, so the shared SDC pipeline
+sees exactly one processed output per upload.
 """
 
 import os
@@ -43,7 +43,9 @@ def process_file(
     It runs all of the various processing steps required.
 
     A level 0 (or raw) file produces exactly one level 1 file. A level 1 or
-    higher file produces nothing, which ends the processing chain.
+    higher file is a terminal product: nothing further is produced, which ends
+    the processing chain, and ``[None]`` is returned so the pipeline records
+    the file as processed rather than failed.
 
     Parameters
     ----------
@@ -58,7 +60,8 @@ def process_file(
     Returns
     -------
     output_files: list[Path | None]
-        Fully specificied filenames for the output files.
+        Fully specificied filenames for the output files, or ``[None]`` for a
+        level 1 or higher input, which has no output. Never an empty list.
 
     Raises
     ------
@@ -70,13 +73,22 @@ def process_file(
 
     Notes
     -----
-    If you want to have the pipeline mark files as processes, but don't want to
-    return an output file, return a list with None element.
-    If you don't want to mark the file as processed, return an empty list.
+    The SDC processing Lambda reads the return value as follows:
+
+    * a list of paths: the input is marked as processed and the outputs are
+      uploaded;
+    * a list holding a single ``None``: the input is marked as processed and
+      nothing is uploaded. This is what a level 1 or higher file returns;
+    * an empty list: the input is *not* marked as processed and is recorded
+      as failed ("Could Not Process ... Further").
+
+    This function never returns an empty list. Every file it accepts is either
+    calibrated or already at the terminal level, and files it cannot handle
+    raise instead.
     """
     data_filename = Path(data_filename)
     log.info(f"Processing file {data_filename}.")
-    output_files = []
+    output_files: list[Path | None] = []
 
     parsed = parse_science_filename(data_filename)
     if parsed["level"] not in INPUT_LEVELS:
@@ -84,7 +96,8 @@ def process_file(
             f"{data_filename.name} is level {parsed['level']}; "
             "nothing further to produce."
         )
-        return output_files
+        # [None], not []: the Lambda records an empty list as a failure.
+        return [None]
     if data_filename.suffix.lower() != FILE_EXTENSION:
         raise ValueError(
             f"{data_filename.name} is not a {FILE_EXTENSION} file; "

@@ -5,6 +5,16 @@ Releases
 Notable changes to this project will be documented in this file.
 The format is based on `Keep a Changelog <https://keepachangelog.com/en/1.0.0/>`__.
 
+Unreleased
+==========
+
+Fixed
+-----
+
+* ``demo_craft.calibration.process_file`` returns ``[None]`` instead of an
+  empty list for level 1 and higher files, so the SDC processing Lambda
+  records them as processed with no output instead of as failed.
+
 0.0.1 (2026-11-02)
 ==================
 
