@@ -33,9 +33,9 @@ What it does
 
 ``demo_craft.calibration.process_file`` is the entry point the SDC processing
 Lambda calls. Given one level 0 file it writes exactly one level 1 file and
-returns its path; given a level 1 or higher file it returns an empty list, so
-the processing chain stops after one step and every upload yields exactly one
-processed object. Filenames that are not for the demo mission's craft
+returns its path; given a level 1 or higher file it returns ``[None]``, which
+the Lambda records as "processed, no output", so the processing chain stops
+after one step and every upload yields exactly one processed object. Filenames that are not for the demo mission's craft
 instrument raise ``ValueError``, which the Lambda treats as "skip".
 
 The data products are deliberately tiny and dependency free:

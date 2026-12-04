@@ -1,9 +1,10 @@
+import logging
 import shutil
 
 import pytest
 
 import demo_craft.calibration as calib
-from demo_craft import _test_files_directory
+from demo_craft import _test_files_directory, log
 from demo_craft.io.file_tools import read_file
 from demo_craft.util.filename import parse_science_filename
 
@@ -75,7 +76,25 @@ def test_process_file_raw_is_treated_like_l0(l0_file, tmp_path):
 @pytest.mark.parametrize("level", ["l1", "ql", "l2", "l3"])
 def test_process_file_higher_levels_stop_the_chain(level, tmp_path):
     name = L0_NAME.replace("_l0_", f"_{level}_")
-    assert calib.process_file(tmp_path / name) == []
+    assert calib.process_file(tmp_path / name) == [None]
+
+
+def test_process_file_l1_is_marked_processed_not_failed(l0_file, caplog):
+    """
+    The level 1 file made from a level 0 file re-triggers the processing
+    Lambda. It must come back as ``[None]`` (processed, no output): the Lambda
+    records an empty list as ``failed``.
+    """
+    (l1_file,) = calib.process_file(l0_file)
+    before = sorted(l1_file.parent.iterdir())
+
+    with caplog.at_level(logging.INFO, logger=log.name):
+        outputs = calib.process_file(l1_file)
+
+    assert outputs == [None]
+    assert outputs, "an empty (falsy) list is recorded as failed by the Lambda"
+    assert sorted(l1_file.parent.iterdir()) == before
+    assert f"{l1_file.name} is level l1; nothing further to produce." in caplog.text
 
 
 @pytest.mark.parametrize(

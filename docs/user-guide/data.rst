@@ -40,5 +40,6 @@ Calibrating Data
 ================
 
 `demo_craft.calibration.calibration.process_file` turns a level 0 file into a
-level 1 file and stops there; level 1 and higher files are returned unchanged
-(an empty output list) so the pipeline chain ends after one step.
+level 1 file and stops there; level 1 and higher files produce nothing and
+return ``[None]``, which the pipeline records as processed with no output, so
+the chain ends after one step.
